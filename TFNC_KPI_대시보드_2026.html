@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TFNC KPI 대시보드 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#1F3864; --blue:#2E75B6; --lblue:#D6E4F0;
+  --green:#1E6B3C; --lgreen:#D9EAD3;
+  --purple:#5B2C8D; --lpurpl:#E8D5F5;
+  --gold:#B8860B; --lgold:#FFF8DC;
+  --orange:#C55A11; --lorang:#FCE4D6;
+  --red:#C00000; --yellow:#FCD34D;
+  --bg:#0C1822; --panel:#13243A; --panel2:#1A2F4A;
+  --border:#253D5B; --text:#E8F0FA; --muted:#7B95B4; --accent:#4FC3F7;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* ─ 헤더 ─ */
+.hdr{background:linear-gradient(135deg,#1A2F4A 0%,#0C1822 100%);border-bottom:2px solid var(--navy);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;}
+.hdr h1{font-size:20px;font-weight:900;color:#fff;} .hdr h1 span{color:var(--accent);}
+.hdr p{font-size:11px;color:var(--muted);margin-top:2px;}
+.hdr-right{display:flex;gap:10px;align-items:center;}
+.badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;}
+.badge-kolas{background:linear-gradient(135deg,var(--green),#2ECC71);color:#fff;}
+.badge-year{background:var(--blue);color:#fff;}
+.badge-fluke{background:linear-gradient(135deg,#B8860B,#DAA520);color:#fff;}
+
+/* ─ 탭 ─ */
+.tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--border);padding:0 28px;overflow-x:auto;}
+.tab{padding:13px 20px;cursor:pointer;font-size:12px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab:hover{color:var(--text);}
+.tab.active{border-bottom-color:var(--accent);color:var(--accent);font-weight:700;}
+
+/* ─ 메인 ─ */
+.main{padding:22px 28px;max-width:1500px;margin:0 auto;}
+.tab-content{display:none;} .tab-content.active{display:block;}
+
+/* ─ 요약 카드 ─ */
+.sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.scard{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.scard:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.35);}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--cc,var(--blue));}
+.scard .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.scard .val{font-family:'DM Mono',monospace;font-size:26px;font-weight:900;color:#fff;margin:6px 0 3px;}
+.scard .val span{font-size:12px;font-weight:400;font-family:'Noto Sans KR';color:var(--muted);}
+.scard .sub{font-size:10px;color:var(--muted);}
+
+/* ─ 부문 카드 헤더 ─ */
+.div-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;margin-top:20px;}
+.div-dot{width:10px;height:10px;border-radius:50%;}
+.div-title{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;}
+.div-owner{font-size:11px;color:var(--muted);margin-left:auto;}
+.sec-line{flex:1;height:1px;background:var(--border);margin-left:8px;}
+
+/* ─ KPI 테이블 ─ */
+.kt{width:100%;border-collapse:collapse;margin-bottom:20px;}
+.kt thead th{background:var(--panel2);color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;padding:9px 11px;text-align:left;border-bottom:1px solid var(--border);}
+.kt tbody tr{border-bottom:1px solid rgba(37,61,91,.5);transition:background .15s;}
+.kt tbody tr:hover{background:rgba(79,195,247,.06);}
+.kt tbody td{padding:11px 11px;font-size:13px;vertical-align:middle;}
+.kname{font-weight:700;color:#fff;}
+.kdefn{color:var(--muted);font-size:11px;max-width:260px;}
+.ubadge{background:var(--panel2);color:var(--muted);font-size:10px;padding:2px 7px;border-radius:4px;font-family:'DM Mono';}
+.b-tgt{background:#1A3A28;color:#4ADE80;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;}
+.b-warn{background:#3D2E00;color:#FCD34D;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;}
+.b-dng{background:#3A0A0A;color:#F87171;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;}
+.stag{font-size:11px;color:var(--accent);background:rgba(79,195,247,.1);padding:2px 8px;border-radius:4px;}
+
+/* ─ 상태바 ─ */
+.sbar-wrap{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.sbar{height:100%;border-radius:3px;transition:width .8s ease;}
+.sbar.green{background:linear-gradient(90deg,#1E6B3C,#4ADE80);}
+.sbar.yellow{background:linear-gradient(90deg,#7F4F00,#FCD34D);}
+.sbar.red{background:linear-gradient(90deg,#7F1D1D,#F87171);}
+
+/* ─ 입력 ─ */
+.inp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:22px;}
+.inp-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px;}
+.inp-panel h3{font-size:12px;font-weight:700;margin-bottom:13px;}
+.inp-row{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+.inp-row label{font-size:11px;color:var(--muted);width:170px;flex-shrink:0;}
+.inp-row input{background:var(--panel2);border:1px solid var(--border);color:#fff;font-family:'DM Mono';font-size:13px;padding:5px 9px;border-radius:5px;width:95px;transition:border-color .2s;}
+.inp-row input:focus{outline:none;border-color:var(--accent);}
+.inp-row .tshow{font-size:10px;color:var(--muted);}
+.btn-save{background:linear-gradient(135deg,var(--blue),#154360);color:#fff;font-family:'Noto Sans KR';font-weight:700;font-size:12px;padding:7px 20px;border:none;border-radius:6px;cursor:pointer;margin-top:8px;}
+.btn-save:hover{opacity:.85;}
+
+/* ─ 월 선택 ─ */
+.msel{display:flex;gap:5px;margin-bottom:18px;flex-wrap:wrap;}
+.mbtn{padding:4px 13px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);font-size:11px;border-radius:20px;cursor:pointer;transition:all .2s;font-family:'Noto Sans KR';}
+.mbtn:hover,.mbtn.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+/* ─ 분기 ─ */
+.qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+.qcard{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;text-align:center;}
+.qcard .ql{font-size:10px;color:var(--muted);font-weight:700;margin-bottom:5px;}
+.qcard .qv{font-family:'DM Mono';font-size:20px;font-weight:700;color:#fff;}
+.qcard .qs{font-size:9px;color:var(--muted);margin-top:2px;}
+
+.footer{text-align:center;padding:18px;font-size:10px;color:var(--muted);border-top:1px solid var(--border);margin-top:36px;}
+
+@media(max-width:900px){.sum-grid{grid-template-columns:repeat(2,1fr);}.inp-grid{grid-template-columns:1fr;}.qgrid{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <h1>㈜티에프엔씨 <span>KPI Dashboard</span></h1>
+    <p>경영 · 영업 · KOLAS 공인교정실 · AS사업부 통합 성과 관리 | 2026년 | 관리주기: 월간 + 분기</p>
+  </div>
+  <div class="hdr-right">
+    <div class="badge badge-kolas">KOLAS 공인교정기관</div>
+    <div class="badge badge-fluke">FLUKE 공식 서비스센터</div>
+    <div class="badge badge-year">2026년</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="sw('overview')">📊 전체 현황</div>
+  <div class="tab" onclick="sw('mgmt')">🏢 경영 KPI</div>
+  <div class="tab" onclick="sw('sales')">📈 영업 KPI</div>
+  <div class="tab" onclick="sw('cal')">🔬 교정실 KPI</div>
+
+  <div class="tab" onclick="sw('as')">🔧 AS사업부 KPI</div>
+  <div class="tab" onclick="sw('input')">✏️ 실적 입력</div>
+  <div class="tab" onclick="sw('quarterly')">📅 분기 요약</div>
+</div>
+
+<div class="main">
+
+<!-- 전체 현황 -->
+<div id="tab-overview" class="tab-content active">
+  <div class="sum-grid">
+    <div class="scard" style="--cc:#C084FC"><div class="lbl">전사 매출액 (누계)</div><div class="val" id="ov-total">0 <span>천원</span></div><div class="sub">목표: 월 25,000천원</div></div>
+    <div class="scard" style="--cc:#FCD34D"><div class="lbl">영업 수주 매출 (누계)</div><div class="val" id="ov-sales">0 <span>천원</span></div><div class="sub">목표: 월 5,000천원</div></div>
+    <div class="scard" style="--cc:#4ADE80"><div class="lbl">교정 처리 건수 (누계)</div><div class="val" id="ov-cal">0 <span>건</span></div><div class="sub">목표: 월 80건</div></div>
+    <div class="scard" style="--cc:#60A5FA"><div class="lbl">수리 매출액 (누계)</div><div class="val" id="ov-as">0 <span>천원</span></div><div class="sub">목표: 월 12,000천원</div></div>
+  </div>
+  <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px;">KPI 달성 현황 (입력된 월 기준)<span style="flex:1;height:1px;background:var(--border);display:block"></span></div>
+  <table class="kt"><thead><tr><th>부문</th><th>KPI 항목</th><th>담당</th><th>목표</th><th>현재 실적</th><th style="min-width:200px">달성 상태</th></tr></thead><tbody id="ov-tbody"></tbody></table>
+</div>
+
+<!-- 경영 KPI 정의 -->
+<div id="tab-mgmt" class="tab-content">
+  <div class="div-header"><div class="div-dot" style="background:#C084FC"></div><div class="div-title" style="color:#C084FC">경영 KPI</div><div class="div-owner">담당: 김창열</div><div class="sec-line"></div></div>
+  <table class="kt"><thead><tr><th>KPI 항목명</th><th>정의 / 측정 방법</th><th>단위</th><th>목표</th><th>경고</th><th>위험</th><th>출처</th></tr></thead><tbody id="mgmt-tbody"></tbody></table>
+</div>
+
+<!-- 영업 KPI 정의 -->
+<div id="tab-sales" class="tab-content">
+  <div class="div-header"><div class="div-dot" style="background:#FCD34D"></div><div class="div-title" style="color:#FCD34D">영업 KPI</div><div class="div-owner">담당: 이승협</div><div class="sec-line"></div></div>
+  <table class="kt"><thead><tr><th>KPI 항목명</th><th>정의 / 측정 방법</th><th>단위</th><th>목표</th><th>경고</th><th>위험</th><th>출처</th></tr></thead><tbody id="sales-tbody"></tbody></table>
+</div>
+
+<!-- 교정실 KPI 정의 -->
+<div id="tab-cal" class="tab-content">
+  <div class="div-header"><div class="div-dot" style="background:#4ADE80"></div><div class="div-title" style="color:#4ADE80">KOLAS 공인교정실 KPI</div><div class="div-owner">담당: 윤정원 · 장성우 (공동)</div><div class="sec-line"></div></div>
+  <table class="kt"><thead><tr><th>KPI 항목명</th><th>정의 / 측정 방법</th><th>단위</th><th>목표</th><th>경고</th><th>위험</th><th>출처</th></tr></thead><tbody id="cal-tbody"></tbody></table>
+</div>
+
+<!-- AS사업부 KPI 정의 -->
+<div id="tab-as" class="tab-content">
+  <div class="div-header"><div class="div-dot" style="background:#60A5FA"></div><div class="div-title" style="color:#60A5FA">AS사업부 KPI (SIT 포함)</div><div class="div-owner">담당: 장준철</div><div class="sec-line"></div></div>
+  <table class="kt"><thead><tr><th>KPI 항목명</th><th>정의 / 측정 방법</th><th>단위</th><th>목표</th><th>경고</th><th>위험</th><th>출처</th></tr></thead><tbody id="as-tbody"></tbody></table>
+</div>
+
+<!-- 실적 입력 -->
+<div id="tab-input" class="tab-content">
+  <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:14px;">월별 실적 입력</div>
+  <div class="msel" id="msel"></div>
+  <div class="inp-grid">
+    <div class="inp-panel"><h3 style="color:#C084FC">🏢 경영</h3><div id="inp-mgmt"></div><button class="btn-save" onclick="save('mgmt')">저장</button></div>
+    <div class="inp-panel"><h3 style="color:#FCD34D">📈 영업</h3><div id="inp-sales"></div><button class="btn-save" onclick="save('sales')">저장</button></div>
+    <div class="inp-panel"><h3 style="color:#4ADE80">🔬 교정실</h3><div id="inp-cal"></div><button class="btn-save" onclick="save('cal')">저장</button></div>
+    <div class="inp-panel"><h3 style="color:#60A5FA">🔧 AS사업부</h3><div id="inp-as"></div><button class="btn-save" onclick="save('as')">저장</button></div>
+  </div>
+</div>
+
+<!-- 분기 요약 -->
+<div id="tab-quarterly" class="tab-content">
+  <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:16px;">분기별 KPI 요약 (2026년)</div>
+  <div id="qtr-body"></div>
+</div>
+
+</div>
+
+<div class="footer">㈜티에프엔씨 · 경기도 의왕시 광정인말로 54, 의왕스마트시티퀀텀 C동 207~209호 · T.031-462-1114 · jcjang@tfnc.kr</div>
+
+<script>
+// ── 데이터 정의 ──────────────────────────────────────────
+const KPI={
+  mgmt:[
+    {id:"total",  name:"회사 전체 매출액", defn:"교정·AS·영업 3개 부문의 해당 월 확정 청구(세금계산서 발행) 금액 합산. ERP 매출 원장 기준, 취소·환입 건 제외.",unit:"천원",tgt:25000,warn:18000,danger:12000,src:"ERP/회계"},
+    {id:"opinc",  name:"영업이익",         defn:"매출액에서 매출원가(부품비·외주비 포함)와 판관비(인건비·임차료·감가상각 등)를 차감한 금액. 월 손익계산서 기준.",unit:"천원",tgt:3000,warn:1500,danger:0,src:"ERP/회계"},
+    {id:"netinc", name:"순이익",           defn:"영업이익에 영업외수익(이자수익·잡수익 등) 가산, 영업외비용(이자비용·잡손실 등) 차감한 세전 순이익. 월 손익계산서 기준.",unit:"천원",tgt:2000,warn:800,danger:0,src:"ERP/회계"},
+    {id:"labor",  name:"인건비 비율",      defn:"해당 월 총 인건비(급여+4대보험 사용자분+퇴직충당금) ÷ 전사 매출액 × 100. 역방향 지표(낮을수록 우수).",unit:"%",tgt:45,warn:55,danger:65,src:"ERP/회계",inv:true},
+    {id:"fixed",  name:"고정비 집행율",    defn:"해당 월 고정비 실제 지출액(임차료·통신비·보험료·감가상각 등) ÷ 월할 예산액 × 100. 예산 초과 여부 모니터링. 역방향 지표.",unit:"%",tgt:100,warn:110,danger:120,src:"예산서",inv:true},
+    {id:"staff",  name:"직원 수 (정규직)", defn:"월말 마지막 근무일 기준 정규직(무기계약직 포함) 재직 인원. 수습·인턴·파견직 제외. HR 인사 대장 기준, 입퇴사 즉시 반영.",unit:"명",tgt:null,warn:null,danger:null,src:"HR",ref:true},
+  ],
+  sales:[
+    {id:"newcust",name:"신규 고객 획득",   defn:"해당 월 최초로 수리·교정·유지보수 계약 또는 발주를 완료한 신규 고객사 수. 기존 고객의 신규 품목 추가는 제외. TOCS 고객사 등록일 기준.",unit:"건",tgt:5,warn:3,danger:1,src:"CRM/TOCS"},
+    {id:"srev",   name:"영업 매출액 (수주)",defn:"해당 월 고객사로부터 발주서(P/O) 또는 계약서가 확정된 건의 금액 합계. 견적 단계는 제외, 발주 확정 시점 인식. ERP 수주 등록액 기준.",unit:"천원",tgt:5000,warn:3000,danger:1500,src:"ERP"},
+    {id:"quot",   name:"견적 발행 건수",   defn:"해당 월 고객에게 발송(이메일·팩스·TOCS)된 견적서 총 건수. 동일 고객 재견적도 별건 계산. TOCS 견적 발행 이력 기준.",unit:"건",tgt:30,warn:20,danger:10,src:"TOCS"},
+    {id:"qrate",  name:"견적 수주율",      defn:"해당 월 발송 견적서 중 고객 발주(P/O 접수)로 전환된 건의 비율. 수주 확정 건수 ÷ 견적 발행 건수 × 100. 이월 견적의 당월 수주 포함.",unit:"%",tgt:40,warn:25,danger:15,src:"TOCS"},
+    {id:"rerate", name:"재계약/재구매율",  defn:"해당 월 완료 고객사 중 직전 12개월 내 거래 이력이 있는 재구매 고객사 비율. 재구매 고객사 수 ÷ 전체 완료 고객사 수 × 100. 고객 충성도 지표.",unit:"%",tgt:60,warn:40,danger:25,src:"TOCS/CRM"},
+  ],
+  cal:[
+    {id:"tat",   name:"TAT 납기 준수율",  defn:"고객 요청 납기일 이내에 교정 성적서를 발행·납품한 건수 ÷ 전체 교정 완료 건수 × 100. TOCS 납기일 필드와 성적서 발행일 비교 기준. 고객 사정으로 인한 납기 변경은 변경일 기준 적용.",unit:"%",tgt:95,warn:90,danger:80},
+    {id:"cnt",   name:"교정 처리 건수",   defn:"해당 월 KOLAS 인정 범위 내에서 교정 완료 후 성적서를 발행한 기기의 총 건수. 동일 기기 재교정은 별건 처리. TOCS 교정 완료 상태 건수 기준.",unit:"건",tgt:80,warn:60,danger:40},
+    {id:"rev",   name:"교정 매출액",      defn:"해당 월 교정 서비스에 대해 발행된 세금계산서 금액 합계. 교정료(기본+추가항목)·소급교정·긴급교정 할증 포함. ERP 교정 매출 계정 기준, 반품·취소 건 제외.",unit:"천원",tgt:8000,warn:6000,danger:4000},
+    {id:"rerr",  name:"불합격 재교정율", defn:"'불합격(As Found 불량)' 판정 후 조정·수리를 거쳐 재교정을 실시한 건수 ÷ 전체 교정 완료 건수 × 100. 역방향 지표. KOLAS 절차서 기준 불합격 판정 건 TOCS 기록.",unit:"%",tgt:2,warn:5,danger:10,inv:true},
+    {id:"kolas", name:"KOLAS 시정조치", defn:"KOLAS 외부 심사(정기·갱신·확대) 지적 건수 및 내부 품질감사 결과 발행된 시정조치요구서(CAR) 당월 신규 발행 건수 누계. 역방향 지표.",unit:"건",tgt:0,warn:1,danger:3,inv:true},
+    {id:"unc",   name:"불확도 초과 건수",defn:"발행된 교정 성적서 중 측정불확도 값이 KOLAS 인정 범위 또는 고객 요구 허용치를 초과한 건수. 교정팀장 검토 단계 식별. 역방향 지표.",unit:"건",tgt:0,warn:1,danger:2,inv:true},
+    {id:"comp",  name:"고객 불만 (교정)",defn:"교정 성적서 내용·납기·응대 등 교정 서비스 전반에 대해 고객이 서면·이메일·전화로 공식 제기한 불만 건수. 단순 문의 제외. CRM 또는 불만 접수 대장 기준. 역방향 지표.",unit:"건",tgt:0,warn:1,danger:3,inv:true},
+  ],
+  as:[
+    {id:"rcv",  name:"수리 접수 건수",  defn:"해당 월 TOCS에 수리 접수 등록이 완료된 총 건수. 고객 직접·영업 경유·Fluke Korea SSO 경유 접수 모두 포함. 견적 미승인 취소 건도 접수 건수에는 포함.",unit:"건",tgt:40,warn:30,danger:20},
+    {id:"done", name:"수리 완료 건수",  defn:"해당 월 수리 작업 완료 후 검사 합격, 출고(배송·내방 수령) 처리까지 완료된 건수. TOCS '완료' 상태 전환 기준. 견적 미승인 취소 건 및 보류 건 제외.",unit:"건",tgt:38,warn:28,danger:18},
+    {id:"rev",  name:"수리 매출액",     defn:"해당 월 수리 서비스(Fluke·일반 계측기 수리 포함)에 대해 발행된 세금계산서 금액 합계. 수리비·부품비·출장비 포함. ERP 수리 매출 계정 기준, 반품·취소 건 제외.",unit:"천원",tgt:12000,warn:9000,danger:6000},
+    {id:"tat",  name:"평균 수리 TAT",  defn:"해당 월 완료 건의 수리 소요일 평균. TAT = TOCS 접수 등록일 ~ 출고(완료) 처리일 영업일 기준 경과일. 견적 미승인 보류 기간 제외, 부품 대기 기간 포함. 역방향 지표.",unit:"일",tgt:7,warn:10,danger:14,inv:true},
+    {id:"qrate",name:"견적 승인율",    defn:"해당 월 수리 견적서 발송 건 중 고객이 수리 진행을 승인(구두·서면)한 건의 비율. 승인 건수 ÷ 견적 발송 건수 × 100. 1회 발송 기준. TOCS 견적 상태 필드 기준.",unit:"%",tgt:75,warn:60,danger:45},
+    {id:"comp", name:"고객 불만 (AS)", defn:"수리 품질·납기·응대·재발 등 AS 서비스 전반에 대해 고객이 서면·이메일·전화로 공식 제기한 불만 건수. 단순 수리 상태 문의 제외. CRM 또는 불만 접수 대장 기준. 역방향 지표.",unit:"건",tgt:0,warn:1,danger:3,inv:true},
+    {id:"redo", name:"재수리 발생율",  defn:"수리 완료 출고 후 동일 증상으로 30일 이내 재입고된 건수 ÷ 해당 월 수리 완료 건수 × 100. 재수리는 TOCS 재접수 시 '재수리' 구분 태그 필수 입력. 수리 품질 직결 지표. 역방향 지표.",unit:"%",tgt:2,warn:5,danger:8,inv:true},
+  ]
+};
+
+const DIVINFO={
+  mgmt:{color:"#C084FC",owner:"담당: 김창열",label:"경영"},
+  sales:{color:"#FCD34D",owner:"담당: 이승협",label:"영업"},
+  cal:{color:"#4ADE80",owner:"담당: 윤정원·장성우",label:"교정실"},
+  as:{color:"#60A5FA",owner:"담당: 장준철",label:"AS사업부"}
+};
+
+const MONTHS=["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
+let curMonth=new Date().getMonth();
+
+// 로컬스토리지
+let D={};
+try{const s=localStorage.getItem('tfnc_kpi_2026');if(s)D=JSON.parse(s);}catch(e){}
+function saveLS(){try{localStorage.setItem('tfnc_kpi_2026',JSON.stringify(D));}catch(e){}}
+function getV(type,id,m){return(D[type]&&D[type][id]&&D[type][id][m]!==undefined)?D[type][id][m]:null;}
+function setV(type,id,m,v){if(!D[type])D[type]={};if(!D[type][id])D[type][id]={};D[type][id][m]=v;}
+
+// 상태
+function st(kpi,v){
+  if(v===null||v==="")return"none";
+  const n=parseFloat(v);if(isNaN(n))return"none";
+  if(kpi.ref)return"ref";
+  if(kpi.inv){if(n<=kpi.tgt)return"green";if(n<=kpi.warn)return"yellow";return"red";}
+  else{if(n>=kpi.tgt)return"green";if(n>=kpi.warn)return"yellow";return"red";}
+}
+function stLabel(s){
+  if(s==="green") return`<span style="color:#4ADE80;font-weight:700;">● 목표달성</span>`;
+  if(s==="yellow")return`<span style="color:#FCD34D;font-weight:700;">● 경고</span>`;
+  if(s==="red")   return`<span style="color:#F87171;font-weight:700;">● 위험</span>`;
+  if(s==="ref")   return`<span style="color:#94A3B8;">— 참고지표</span>`;
+  return`<span style="color:#7B95B4;">— 미입력</span>`;
+}
+function pct(kpi,v){
+  if(v===null||kpi.ref)return 0;
+  if(kpi.inv){return kpi.tgt===0?(v===0?100:0):Math.max(0,Math.min((1-(v/kpi.tgt))*100,100));}
+  return Math.min((v/kpi.tgt)*100,100);
+}
+
+// KPI 정의 테이블
+function renderDefTable(tbId,kpis){
+  document.getElementById(tbId).innerHTML=kpis.map(k=>`
+    <tr>
+      <td><div class="kname">${k.name}</div></td>
+      <td><div class="kdefn">${k.defn}</div></td>
+      <td><span class="ubadge">${k.unit}</span></td>
+      <td>${k.tgt!==null?`<span class="b-tgt">${k.tgt}${k.unit}</span>`:'<span style="color:#94A3B8">참고</span>'}</td>
+      <td>${k.warn!==null?`<span class="b-warn">${k.warn}${k.unit}</span>`:'—'}</td>
+      <td>${k.danger!==null?`<span class="b-dng">${k.danger}${k.unit}</span>`:'—'}</td>
+      <td><span class="stag">${k.src||'TOCS'}</span></td>
+    </tr>`).join('');
+}
+
+// 전체 현황
+function renderOverview(){
+  let total=0,sales=0,cal=0,as=0;
+  MONTHS.forEach((_,m)=>{
+    const t=getV('mgmt','total',m);if(t!==null)total+=parseFloat(t)||0;
+    const s=getV('sales','srev',m);if(s!==null)sales+=parseFloat(s)||0;
+    const c=getV('cal','cnt',m);if(c!==null)cal+=parseFloat(c)||0;
+    const a=getV('as','rev',m);if(a!==null)as+=parseFloat(a)||0;
+  });
+  document.getElementById('ov-total').innerHTML=`${total.toLocaleString()} <span>천원</span>`;
+  document.getElementById('ov-sales').innerHTML=`${sales.toLocaleString()} <span>천원</span>`;
+  document.getElementById('ov-cal').innerHTML=`${cal.toLocaleString()} <span>건</span>`;
+  document.getElementById('ov-as').innerHTML=`${as.toLocaleString()} <span>천원</span>`;
+
+  const allKPIs=[
+    ...KPI.mgmt.map(k=>({...k,type:'mgmt',div:'경영',owner:'김창열'})),
+    ...KPI.sales.map(k=>({...k,type:'sales',div:'영업',owner:'이승협'})),
+    ...KPI.cal.map(k=>({...k,type:'cal',div:'교정실',owner:'윤정원·장성우'})),
+    ...KPI.as.map(k=>({...k,type:'as',div:'AS사업부',owner:'장준철'})),
+  ];
+  const SUM_IDS=['cnt','rev','total','opinc','netinc','rcv','done','newcust','srev','quot','comp','kolas','unc','redo'];
+  document.getElementById('ov-tbody').innerHTML=allKPIs.map(k=>{
+    const vals=MONTHS.map((_,m)=>getV(k.type,k.id,m)).filter(v=>v!==null).map(v=>parseFloat(v));
+    let cur=null;
+    if(vals.length){
+      cur=SUM_IDS.includes(k.id)?vals.reduce((a,b)=>a+b,0):Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*10)/10;
+    }
+    const s=st(k,cur);const p=Math.round(pct(k,cur));
+    const dc=DIVINFO[k.type].color;
+    return`<tr>
+      <td style="color:${dc};font-size:11px;font-weight:700">${k.div}</td>
+      <td class="kname">${k.name}</td>
+      <td style="font-size:11px;color:var(--muted)">${k.owner}</td>
+      <td>${k.tgt!==null?`<span class="b-tgt">${k.tgt}${k.unit}</span>`:'<span style="color:#94A3B8">참고</span>'}</td>
+      <td style="font-family:'DM Mono';font-size:13px">${cur!==null?cur.toLocaleString()+k.unit:'—'}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="sbar-wrap"><div class="sbar ${s}" style="width:${p}%"></div></div>${stLabel(s)}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+// 월 선택
+function renderMsel(){
+  document.getElementById('msel').innerHTML=MONTHS.map((m,i)=>`<button class="mbtn ${i===curMonth?'active':''}" onclick="selMonth(${i})">${m}</button>`).join('');
+}
+function selMonth(m){curMonth=m;renderMsel();renderInputs();}
+
+// 입력 패널
+function renderInputs(){
+  ['mgmt','sales','cal','as'].forEach(type=>{
+    document.getElementById('inp-'+type).innerHTML=KPI[type].map(k=>`
+      <div class="inp-row">
+        <label>${k.name} <span class="ubadge">${k.unit}</span></label>
+        <input type="number" id="i-${type}-${k.id}" value="${getV(type,k.id,curMonth)??''}" placeholder="입력" step="0.1">
+        <span class="tshow">목표: ${k.tgt??'참고'}</span>
+      </div>`).join('');
+  });
+}
+
+function save(type){
+  KPI[type].forEach(k=>{
+    const el=document.getElementById(`i-${type}-${k.id}`);
+    if(!el)return;
+    if(el.value!=='')setV(type,k.id,curMonth,parseFloat(el.value));
+    else if(D[type]&&D[type][k.id])delete D[type][k.id][curMonth];
+  });
+  saveLS();renderOverview();renderQuarterly();
+  alert(`${curMonth+1}월 ${{mgmt:'경영',sales:'영업',cal:'교정실',as:'AS사업부'}[type]} 실적이 저장되었습니다.`);
+}
+
+// 분기 요약
+function renderQuarterly(){
+  const quarters=[[0,1,2],[3,4,5],[6,7,8],[9,10,11]];
+  const items=[
+    {type:'mgmt',id:'total',name:'전사 매출액',unit:'천원'},
+    {type:'mgmt',id:'opinc',name:'영업이익',unit:'천원'},
+    {type:'sales',id:'newcust',name:'신규 고객 획득',unit:'건'},
+    {type:'sales',id:'srev',name:'영업 수주 매출',unit:'천원'},
+    {type:'sales',id:'qrate',name:'견적 수주율',unit:'%',avg:true},
+    {type:'cal',id:'cnt',name:'교정 처리 건수',unit:'건'},
+    {type:'cal',id:'rev',name:'교정 매출액',unit:'천원'},
+    {type:'cal',id:'tat',name:'TAT 납기율',unit:'%',avg:true},
+    {type:'as',id:'done',name:'수리 완료 건수',unit:'건'},
+    {type:'as',id:'rev',name:'수리 매출액',unit:'천원'},
+    {type:'as',id:'tat',name:'평균 수리 TAT',unit:'일',avg:true},
+  ];
+  document.getElementById('qtr-body').innerHTML=items.map(k=>{
+    const dc=DIVINFO[k.type].color;
+    const qv=quarters.map(q=>{
+      const vs=q.map(m=>getV(k.type,k.id,m)).filter(v=>v!==null).map(v=>parseFloat(v));
+      if(!vs.length)return null;
+      return k.avg?Math.round(vs.reduce((a,b)=>a+b,0)/vs.length*10)/10:Math.round(vs.reduce((a,b)=>a+b,0));
+    });
+    return`<div style="margin-bottom:18px">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:7px">
+        <span style="color:${dc};font-weight:700">${DIVINFO[k.type].label}</span> · ${k.name}
+      </div>
+      <div class="qgrid">
+        ${qv.map((v,i)=>`<div class="qcard"><div class="ql">${i+1}Q</div><div class="qv">${v!==null?v.toLocaleString():'—'}</div><div class="qs">${k.unit}</div></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// 탭 전환
+function sw(name){
+  const names=['overview','mgmt','sales','cal','as','input','quarterly'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='input'){renderMsel();renderInputs();}
+  if(name==='quarterly')renderQuarterly();
+  if(name==='overview')renderOverview();
+}
+
+// 초기화
+renderDefTable('mgmt-tbody',KPI.mgmt);
+renderDefTable('sales-tbody',KPI.sales);
+renderDefTable('cal-tbody',KPI.cal);
+renderDefTable('as-tbody',KPI.as);
+renderOverview();
+renderMsel();
+renderInputs();
+renderQuarterly();
+</script>
+</body>
+</html>
